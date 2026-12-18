@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "source": "https://data.gov.sg/datasets/d_69b3380ad7e51aff3a7dcc84eba52b8a/view",
+  "exercise": {
+    "month": "2026-12",
+    "bidding_no": 1
+  },
+  "premiums_sgd": {
+    "A": 128790,
+    "B": 128989
+  },
+  "status": "verified_dataset_snapshot",
+  "checked_at_utc": "2026-12-18T07:54:01+00:00"
+}
