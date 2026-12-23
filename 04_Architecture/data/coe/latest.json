@@ -3,12 +3,12 @@
   "source": "https://data.gov.sg/datasets/d_69b3380ad7e51aff3a7dcc84eba52b8a/view",
   "exercise": {
     "month": "2026-12",
-    "bidding_no": 1
+    "bidding_no": 2
   },
   "premiums_sgd": {
-    "A": 128790,
-    "B": 128989
+    "A": 115001,
+    "B": 90001
   },
   "status": "verified_dataset_snapshot",
-  "checked_at_utc": "2026-12-18T07:54:01+00:00"
+  "checked_at_utc": "2026-12-23T19:09:06+00:00"
 }
