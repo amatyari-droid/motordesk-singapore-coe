@@ -1,0 +1,18 @@
+name: Verify COE corroboration
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read-only live publisher verification
+        run: |
+          python -c "import sys,pathlib,tempfile; sys.path.insert(0,'10_Operations/scripts'); import update_coe as u; u.DEST=pathlib.Path(tempfile.mkdtemp())/'snapshot.json'; sys.argv=['update_coe.py','--dry-run']; u.main()"
+          git diff --exit-code
