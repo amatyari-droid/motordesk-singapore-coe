@@ -77,12 +77,17 @@ def main():
     parser.add_argument("--fixture", help="Offline JSON array of mock source records")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    if args.fixture and not args.dry_run:
+        parser.error('--fixture requires --dry-run; synthetic publication prohibited')
     previous = json.loads(DEST.read_text(encoding="utf-8")) if DEST.exists() else None
     rows = json.loads(pathlib.Path(args.fixture).read_text(encoding="utf-8")) if args.fixture else fetch_all()
     proposed = parse(rows, previous)
     if previous and (previous["exercise"] == proposed["exercise"] and previous["premiums_sgd"] == proposed["premiums_sgd"]):
         print("UNCHANGED", json.dumps(proposed))
         return
+    if not args.fixture:
+        from coe_corroboration import fetch_verify
+        print("LTA completed exercise corroborated", fetch_verify(proposed))
     proposed["checked_at_utc"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     if args.dry_run:
         print("DRY RUN", json.dumps(proposed))
