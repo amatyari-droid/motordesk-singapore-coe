@@ -18,6 +18,7 @@ DEST = ROOT / "04_Architecture" / "data" / "coe" / "latest.json"
 
 def parse(rows, previous=None):
     found = {}
+    current_month = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime('%Y-%m')
     for row in rows:
         month = str(row.get("month", "")).strip()
         bid = str(row.get("bidding_no", "")).strip()
@@ -30,10 +31,16 @@ def parse(rows, previous=None):
         if not re.fullmatch(r"[0-9]+", value):
             continue
         premium = int(value)
-        if not 1000 <= premium <= 500000:
+        if not 1000 < premium < 500000:
             continue
+        if month > current_month:
+            raise ValueError("Future COE exercise rejected")
         key = (month, int(bid))
-        found.setdefault(key, {})["A" if category.endswith("a") else "B"] = premium
+        cat = "A" if category.endswith("a") else "B"
+        pair = found.setdefault(key, {})
+        if cat in pair and pair[cat] != premium:
+            raise ValueError("Conflicting duplicate COE records; manual verification required")
+        pair[cat] = premium
     complete = [(k, v) for k, v in found.items() if set(v) == {"A", "B"}]
     if not complete:
         raise ValueError("No complete same-exercise Category A+B records found")

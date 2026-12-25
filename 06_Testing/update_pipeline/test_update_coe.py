@@ -27,5 +27,20 @@ class COETests(unittest.TestCase):
         prev = mod.parse([record("2026-12", 1, "A", 110000), record("2026-12", 1, "B", 120000)])
         with self.assertRaises(ValueError): mod.parse([record("2026-12", 1, "A", 111000), record("2026-12", 1, "B", 120000)], prev)
 
+    def test_future_month(self):
+        with self.assertRaisesRegex(ValueError, "Future"):
+            mod.parse([record("2099-12", 1, "A", 100000), record("2099-12", 1, "B", 100000)])
+    def test_conflicting_duplicate(self):
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            mod.parse([record("2026-12", 1, "A", 100000), record("2026-12", 1, "A", 100001), record("2026-12", 1, "B", 100000)])
+    def test_identical_duplicate(self):
+        a = record("2026-12", 1, "A", 100000)
+        self.assertEqual(mod.parse([a, a, record("2026-12", 1, "B", 100000)])["premiums_sgd"]["A"], 100000)
+    def test_strict_bounds(self):
+        for value in (1000, 500000):
+            with self.assertRaises(ValueError):
+                mod.parse([record("2026-12", 1, "A", value), record("2026-12", 1, "B", 100000)])
+        self.assertEqual(mod.parse([record("2026-12", 1, "A", 1001), record("2026-12", 1, "B", 499999)])["premiums_sgd"], {"A":1001,"B":499999})
+
 if __name__ == "__main__":
     unittest.main()
