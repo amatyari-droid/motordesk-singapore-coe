@@ -82,13 +82,30 @@ def main():
     previous = json.loads(DEST.read_text(encoding="utf-8")) if DEST.exists() else None
     rows = json.loads(pathlib.Path(args.fixture).read_text(encoding="utf-8")) if args.fixture else fetch_all()
     proposed = parse(rows, previous)
-    if previous and (previous["exercise"] == proposed["exercise"] and previous["premiums_sgd"] == proposed["premiums_sgd"]):
-        print("UNCHANGED", json.dumps(proposed))
-        return
+    # Corroborate even an unchanged dataset snapshot. This detects a newer
+    # same-month LTA result when data.gov.sg has not yet refreshed.
     if not args.fixture:
         from coe_corroboration import fetch_verify
         print("LTA completed exercise corroborated", fetch_verify(proposed))
-    proposed["checked_at_utc"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    now_utc = dt.datetime.now(dt.timezone.utc)
+    unchanged = bool(previous and previous["exercise"] == proposed["exercise"] and previous["premiums_sgd"] == proposed["premiums_sgd"])
+    if unchanged:
+        checked_raw = previous.get("checked_at_utc", "")
+        try:
+            checked_at = dt.datetime.fromisoformat(str(checked_raw).replace("Z", "+00:00"))
+            if checked_at.tzinfo is None:
+                checked_at = checked_at.replace(tzinfo=dt.timezone.utc)
+        except (TypeError, ValueError):
+            checked_at = None
+        if checked_at and checked_at > now_utc + dt.timedelta(minutes=5):
+            raise ValueError("Previous COE verification timestamp is in the future")
+        if checked_at and now_utc - checked_at < dt.timedelta(days=7):
+            print("UNCHANGED; latest LTA result re-corroborated", json.dumps(previous))
+            return
+        proposed["checked_at_utc"] = now_utc.isoformat(timespec="seconds")
+        print("REVERIFIED unchanged COE snapshot; refreshed verification timestamp")
+    else:
+        proposed["checked_at_utc"] = now_utc.isoformat(timespec="seconds")
     if args.dry_run:
         print("DRY RUN", json.dumps(proposed))
         return
